@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ministry Archives - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --hogwarts-red: #740001;
+            --hogwarts-gold: #D3A625;
+            --parchment-bg: #fdf5e6;
+            --ink-black: #1a1a1a;
+        }
+
+        body {
+            font-family: 'Crimson Text', serif;
+            background-color: #1a1a1a;
+            color: var(--parchment-bg);
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-family: 'Cinzel Decorative', cursive;
+            color: var(--hogwarts-gold);
+            text-shadow: 0 0 10px rgba(211, 166, 37, 0.5);
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .dashboard-container {
+            background-color: var(--parchment-bg);
+            color: var(--ink-black);
+            width: 100%;
+            max-width: 900px;
+            border-radius: 8px;
+            border: 4px solid var(--hogwarts-gold);
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            margin-bottom: 40px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: rgba(255, 255, 255, 0.5);
+            border: 2px solid var(--hogwarts-red);
+        }
+
+        th {
+            background-color: var(--hogwarts-red);
+            color: var(--hogwarts-gold);
+            font-family: 'Cinzel Decorative', cursive;
+            padding: 15px;
+            text-align: left;
+        }
+
+        td { padding: 15px; border-bottom: 1px solid #ccc; font-size: 1.2em; }
+        tr:hover { background-color: rgba(211, 166, 37, 0.2); }
+
+        .delete-btn {
+            background-color: #1a1a1a;
+            color: #ff4444;
+            border: 1px solid #ff4444;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-family: 'Cinzel Decorative', cursive;
+        }
+
+        .delete-btn:hover { background-color: #ff4444; color: white; }
+
+        .return-btn {
+            background: var(--hogwarts-gold);
+            color: var(--ink-black);
+            padding: 12px 20px;
+            text-decoration: none;
+            font-family: 'Cinzel Decorative', cursive;
+            font-weight: bold;
+            display: inline-block;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        .settings-panel {
+            background: rgba(0,0,0,0.05);
+            border: 2px dashed #888;
+            padding: 20px;
+            margin-top: 30px;
+            border-radius: 8px;
+        }
+
+        .settings-panel input {
+            padding: 10px;
+            margin-right: 10px;
+            border: 1px solid #ccc;
+            font-family: 'Crimson Text', serif;
+            font-size: 1.1em;
+            width: 200px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>⚖️ Ministry Archives</h1>
+    <p style="font-size: 1.2em; color: #aaa; margin-bottom: 30px;">Classified Access: Registered Wizards & Witches</p>
+
+    <div class="dashboard-container">
+        <h2>📜 Database Scroll</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Magic ID (Username)</th>
+                    <th>Incantation (Password)</th>
+                    <th>Admin Actions</th>
+                </tr>
+            </thead>
+            <tbody id="users-table-body">
+                </tbody>
+        </table>
+
+        <div class="settings-panel">
+            <h3 style="font-family: 'Cinzel Decorative'; color: var(--hogwarts-red); margin-top: 0;">🔐 Change Master Credentials</h3>
+            <p style="margin-top: 0;">Update your Minister access. You will be logged out to verify the new spell.</p>
+            <input type="text" id="new-admin-id" placeholder="New Master ID">
+            <input type="text" id="new-admin-pass" placeholder="New Master Passcode">
+            <button class="return-btn" onclick="updateCredentials()">Cast Update Spell</button>
+        </div>
+
+        <div style="margin-top: 40px;">
+            <a href="/admin_logout" class="return-btn" style="background: #740001; color: white;">🚪 Lock Archives (Logout)</a>
+            <a href="/" class="return-btn" style="margin-left: 10px;">← Return to App</a>
+        </div>
+    </div>
+
+    <script>
+        async function fetchWizards() {
+            try {
+                const response = await fetch('/view_database');
+                const data = await response.json();
+                const tableBody = document.getElementById('users-table-body');
+                tableBody.innerHTML = '';
+
+                const users = data.DATABASE_CONTENTS;
+                if (users.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #777;">No wizards registered yet.</td></tr>';
+                    return;
+                }
+
+                users.forEach(user => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><strong>${user[0]}</strong></td>
+                        <td style="font-family: monospace;">${user[1]}</td>
+                        <td><button class="delete-btn" onclick="obliviateUser('${user[0]}')">Obliviate (Delete)</button></td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            } catch (error) { console.error("Error:", error); }
+        }
+
+        async function obliviateUser(username) {
+            if (!confirm(`WARNING: Erase ${username} from records?`)) return;
+            try {
+                const response = await fetch('/delete_user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: username })
+                });
+                const data = await response.json();
+                if (data.status === 'success') fetchWizards();
+            } catch (error) { console.error("Error:", error); }
+        }
+
+        // NEW: JAVASCRIPT FUNCTION TO CHANGE CREDENTIALS
+        async function updateCredentials() {
+            const newId = document.getElementById('new-admin-id').value.trim();
+            const newPass = document.getElementById('new-admin-pass').value.trim();
+
+            if (!newId || !newPass) {
+                alert("Both a new ID and a new Passcode are required!");
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to change the Master login to ID: '${newId}' and Pass: '${newPass}'?`)) return;
+
+            try {
+                const response = await fetch('/update_admin_credentials', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ new_username: newId, new_password: newPass })
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    alert("Master credentials updated successfully! The archives will now lock. Please log in with your new credentials.");
+                    window.location.href = '/admin_logout'; // Boot them out to test the new login!
+                } else {
+                    alert("Spell failed: " + data.message);
+                }
+            } catch (error) { console.error("Error:", error); }
+        }
+
+        window.onload = fetchWizards;
+    </script>
+</body>
+</html>
